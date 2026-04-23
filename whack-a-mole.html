@@ -885,20 +885,29 @@
             const rect = canvas.getBoundingClientRect();
             const scaleX = canvas.width / rect.width;
             const scaleY = canvas.height / rect.height;
-            const x = (event.clientX - rect.left) * scaleX;
-            const y = (event.clientY - rect.top) * scaleY;
+            const mouseX = (event.clientX - rect.left) * scaleX;
+            const mouseY = (event.clientY - rect.top) * scaleY;
             
             hammer.isHitting = true;
             hammer.hitTime = Date.now();
             hammer.angle = -Math.PI / 4;
-            hammer.scale = 1.2;
+            hammer.scale = 1.3;
+            
+            const headLocalX = 0;
+            const headLocalY = -78;
+            
+            const cos = Math.cos(hammer.angle);
+            const sin = Math.sin(hammer.angle);
+            
+            const hammerHeadX = hammer.x + (headLocalX * cos - headLocalY * sin) * hammer.scale;
+            const hammerHeadY = hammer.y + (headLocalX * sin + headLocalY * cos) * hammer.scale;
             
             for (let i = moles.length - 1; i >= 0; i--) {
                 const mole = moles[i];
                 const actualY = getMoleActualY(mole);
-                const dist = Math.sqrt((x - mole.x) ** 2 + (y - actualY) ** 2);
+                const dist = Math.sqrt((hammerHeadX - mole.x) ** 2 + (hammerHeadY - actualY) ** 2);
                 
-                if (dist < 50 && mole.appearProgress > 0.2) {
+                if (dist < 55 && mole.appearProgress > 0.2) {
                     const points = moleTypes[mole.type].points;
                     score += points;
                     if (score < 0) score = 0;
@@ -915,7 +924,7 @@
                 hammer.angle = 0;
                 hammer.scale = 1;
                 hammer.isHitting = false;
-            }, 150);
+            }, 180);
         }
         
         function handleMouseMove(event) {
