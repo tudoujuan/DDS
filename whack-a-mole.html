@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打地鼠游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 900px;
+            height: 650px;
+        }
+
+        #gameCanvas {
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            cursor: none;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .title {
+            font-size: 64px;
+            color: #FFD700;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5),
+                         0 0 30px rgba(255, 215, 0, 0.5);
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 40px;
+        }
+
+        .btn {
+            padding: 18px 60px;
+            font-size: 28px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background: linear-gradient(145deg, #FF6B6B, #EE5A5A);
+            color: white;
+            box-shadow: 0 6px 20px rgba(238, 90, 90, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(238, 90, 90, 0.6);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(145deg, #4ECDC4, #44B3AB);
+            color: white;
+            box-shadow: 0 6px 20px rgba(78, 205, 196, 0.4);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(78, 205, 196, 0.6);
+        }
+
+        .rules {
+            color: #fff;
+            font-size: 16px;
+            margin-top: 30px;
+            text-align: center;
+            line-height: 2;
+        }
+
+        .rules span {
+            display: inline-block;
+            padding: 5px 15px;
+            margin: 5px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .normal-mole {
+            background: #8B4513;
+            color: white;
+        }
+
+        .gold-mole {
+            background: #FFD700;
+            color: #333;
+        }
+
+        .rock-mole {
+            background: #696969;
+            color: white;
+        }
+
+        .leaderboard {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px;
+            min-width: 350px;
+        }
+
+        .leaderboard h2 {
+            color: #FFD700;
+            font-size: 32px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 20px;
+            margin: 8px 0;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            color: white;
+            font-size: 18px;
+        }
+
+        .leaderboard-item .rank {
+            font-weight: bold;
+            width: 40px;
+        }
+
+        .rank-1 { background: linear-gradient(90deg, rgba(255, 215, 0, 0.3), rgba(255, 215, 0, 0.1)) !important; }
+        .rank-2 { background: linear-gradient(90deg, rgba(192, 192, 192, 0.3), rgba(192, 192, 192, 0.1)) !important; }
+        .rank-3 { background: linear-gradient(90deg, rgba(205, 127, 50, 0.3), rgba(205, 127, 50, 0.1)) !important; }
+
+        .final-score {
+            font-size: 72px;
+            color: #FFD700;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5);
+            margin: 20px 0;
+        }
+
+        .final-label {
+            font-size: 28px;
+            color: white;
+        }
+
+        .name-input {
+            padding: 15px 25px;
+            font-size: 20px;
+            border: none;
+            border-radius: 30px;
+            margin: 15px 0;
+            text-align: center;
+            outline: none;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .name-input:focus {
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="900" height="650"></canvas>
+        
+        <div id="startScreen" class="overlay">
+            <h1 class="title">🔨 打地鼠 🔨</h1>
+            <p class="subtitle">在限定时间内获得最高分！</p>
+            <button class="btn btn-primary" onclick="startGame()">开始游戏</button>
+            <button class="btn btn-secondary" onclick="showLeaderboard()">排行榜</button>
+            <div class="rules">
+                <p>游戏说明：</p>
+                <span class="normal-mole">普通地鼠 +10分</span>
+                <span class="gold-mole">金色地鼠 +30分</span>
+                <span class="rock-mole">石块 -20分</span>
+                <p>错过地鼠 -5分</p>
+            </div>
+        </div>
+
+        <div id="gameOverScreen" class="overlay hidden">
+            <h1 class="title">游戏结束</h1>
+            <p class="final-label">最终得分</p>
+            <p id="finalScore" class="final-score">0</p>
+            <input type="text" id="playerName" class="name-input" placeholder="输入你的名字 (最多10字符)" maxlength="10">
+            <button class="btn btn-primary" onclick="saveScore()">保存分数</button>
+            <button class="btn btn-secondary" onclick="restartGame()">再来一局</button>
+            <button class="btn btn-secondary" onclick="backToStart()">返回首页</button>
+        </div>
+
+        <div id="leaderboardScreen" class="overlay hidden">
+            <h1 class="title">排行榜</h1>
+            <div class="leaderboard" id="leaderboardList">
+            </div>
+            <button class="btn btn-secondary" onclick="backToStart()">返回首页</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let gameState = 'start';
+        let score = 0;
+        let timeLeft = 60;
+        let gameTimer = null;
+        let moleTimer = null;
+        
+        const hammer = {
+            x: 0,
+            y: 0,
+            angle: 0,
+            scale: 1,
+            isHitting: false,
+            hitTime: 0
+        };
+        
+        const holes = [];
+        const moles = [];
+        const particles = [];
+        const scorePopups = [];
+        
+        const holePositions = [
+            { x: 150, y: 280 },
+            { x: 450, y: 280 },
+            { x: 750, y: 280 },
+            { x: 150, y: 430 },
+            { x: 450, y: 430 },
+            { x: 750, y: 430 },
+            { x: 300, y: 355 },
+            { x: 600, y: 355 }
+        ];
+        
+        const moleTypes = {
+            normal: {
+                color: '#8B4513',
+                points: 10,
+                probability: 0.6,
+                duration: 1500,
+                name: '普通地鼠'
+            },
+            gold: {
+                color: '#FFD700',
+                points: 30,
+                probability: 0.2,
+                duration: 1000,
+                name: '金色地鼠'
+            },
+            rock: {
+                color: '#696969',
+                points: -20,
+                probability: 0.2,
+                duration: 1800,
+                name: '石块'
+            }
+        };
+        
+        function initHoles() {
+            holes.length = 0;
+            holePositions.forEach((pos, index) => {
+                holes.push({
+                    x: pos.x,
+                    y: pos.y,
+                    radius: 55,
+                    index: index
+                });
+            });
+        }
+        
+        function drawBackground() {
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(0.5, '#87CEEB');
+            gradient.addColorStop(0.5, '#90EE90');
+            gradient.addColorStop(1, '#228B22');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#32CD32';
+            for (let i = 0; i < 50; i++) {
+                const x = Math.random() * canvas.width;
+                const y = 325 + Math.random() * 325;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x - 3, y - 15);
+                ctx.lineTo(x + 3, y - 12);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(750, 80, 50, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = '#FFD700';
+            ctx.lineWidth = 4;
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(750 + Math.cos(angle) * 60, 80 + Math.sin(angle) * 60);
+                ctx.lineTo(750 + Math.cos(angle) * 75, 80 + Math.sin(angle) * 75);
+                ctx.stroke();
+            }
+            
+            drawCloud(150, 100);
+            drawCloud(400, 80);
+        }
+        
+        function drawCloud(x, y) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            ctx.arc(x, y, 25, 0, Math.PI * 2);
+            ctx.arc(x + 25, y - 10, 20, 0, Math.PI * 2);
+            ctx.arc(x + 50, y, 25, 0, Math.PI * 2);
+            ctx.arc(x + 25, y + 10, 20, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function drawHole(hole) {
+            const gradient = ctx.createRadialGradient(
+                hole.x, hole.y + 15, 0,
+                hole.x, hole.y + 15, hole.radius
+            );
+            gradient.addColorStop(0, '#2d1810');
+            gradient.addColorStop(0.7, '#3d2820');
+            gradient.addColorStop(1, '#5d4030');
+            
+            ctx.beginPath();
+            ctx.ellipse(hole.x, hole.y + 15, hole.radius, hole.radius * 0.4, 0, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.ellipse(hole.x, hole.y, hole.radius + 8, hole.radius * 0.5, 0, Math.PI, Math.PI * 2);
+            ctx.fillStyle = '#4a2c1a';
+            ctx.fill();
+            
+            ctx.strokeStyle = '#3a2215';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+        
+        function drawMole(mole) {
+            const type = moleTypes[mole.type];
+            const progress = mole.appearProgress;
+            
+            let yOffset = 0;
+            if (progress < 0.5) {
+                yOffset = (1 - progress * 2) * 50;
+            }
+            
+            const currentY = mole.y + yOffset;
+            
+            ctx.beginPath();
+            ctx.ellipse(mole.x, currentY, 40, 45, 0, 0, Math.PI * 2);
+            ctx.fillStyle = type.color;
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            if (mole.type === 'normal') {
+                ctx.beginPath();
+                ctx.arc(mole.x - 35, currentY - 25, 12, 0, Math.PI * 2);
+                ctx.arc(mole.x + 35, currentY - 25, 12, 0, Math.PI * 2);
+                ctx.fillStyle = '#A0522D';
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.arc(mole.x - 35, currentY - 25, 6, 0, Math.PI * 2);
+                ctx.arc(mole.x + 35, currentY - 25, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#FFB6C1';
+                ctx.fill();
+            } else if (mole.type === 'gold') {
+                ctx.beginPath();
+                ctx.arc(mole.x - 35, currentY - 25, 12, 0, Math.PI * 2);
+                ctx.arc(mole.x + 35, currentY - 25, 12, 0, Math.PI * 2);
+                ctx.fillStyle = '#FFD700';
+                ctx.fill();
+                ctx.strokeStyle = '#B8860B';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.arc(mole.x - 45, currentY - 35, 4, 0, Math.PI * 2);
+                ctx.arc(mole.x + 45, currentY - 35, 4, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(mole.x - 40, currentY - 30);
+                ctx.lineTo(mole.x - 20, currentY - 45);
+                ctx.lineTo(mole.x, currentY - 30);
+                ctx.fillStyle = '#808080';
+                ctx.fill();
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(mole.x, currentY - 30);
+                ctx.lineTo(mole.x + 20, currentY - 45);
+                ctx.lineTo(mole.x + 40, currentY - 30);
+                ctx.fillStyle = '#808080';
+                ctx.fill();
+                ctx.stroke();
+            }
+            
+            if (mole.type === 'rock') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.beginPath();
+                ctx.moveTo(mole.x - 20, currentY - 10);
+                ctx.lineTo(mole.x - 10, currentY + 5);
+                ctx.lineTo(mole.x, currentY - 5);
+                ctx.lineTo(mole.x + 15, currentY + 10);
+                ctx.lineTo(mole.x + 20, currentY);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.ellipse(mole.x - 15, currentY - 10, 10, 12, 0, 0, Math.PI * 2);
+                ctx.ellipse(mole.x + 15, currentY - 10, 10, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                ctx.fillStyle = '#333';
+                ctx.beginPath();
+                ctx.arc(mole.x - 12, currentY - 8, 5, 0, Math.PI * 2);
+                ctx.arc(mole.x + 18, currentY - 8, 5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(mole.x - 10, currentY - 10, 2, 0, Math.PI * 2);
+                ctx.arc(mole.x + 20, currentY - 10, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#FF69B4';
+                ctx.beginPath();
+                ctx.ellipse(mole.x, currentY + 5, 8, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.arc(mole.x - 10, currentY + 10, 5, 0, Math.PI);
+                ctx.arc(mole.x + 10, currentY + 10, 5, 0, Math.PI);
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            if (mole.type === 'gold') {
+                sparkle(mole.x, currentY - 40);
+            }
+        }
+        
+        function sparkle(x, y) {
+            const time = Date.now() / 200;
+            for (let i = 0; i < 3; i++) {
+                const angle = (i / 3) * Math.PI * 2 + time;
+                const dist = 20 + Math.sin(time + i) * 5;
+                const sx = x + Math.cos(angle) * dist;
+                const sy = y + Math.sin(angle) * dist;
+                
+                ctx.fillStyle = 'rgba(255, 255, 200, 0.8)';
+                ctx.beginPath();
+                ctx.moveTo(sx, sy - 5);
+                ctx.lineTo(sx + 2, sy);
+                ctx.lineTo(sx, sy + 5);
+                ctx.lineTo(sx - 2, sy);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+        
+        function drawHammer() {
+            ctx.save();
+            ctx.translate(hammer.x, hammer.y);
+            ctx.rotate(hammer.angle);
+            ctx.scale(hammer.scale, hammer.scale);
+            
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(-8, -60, 16, 70);
+            
+            ctx.fillStyle = '#654321';
+            ctx.fillRect(-8, -60, 16, 10);
+            ctx.fillRect(-8, 5, 16, 5);
+            
+            ctx.fillStyle = '#A0522D';
+            ctx.beginPath();
+            ctx.roundRect(-25, -95, 50, 40, 8);
+            ctx.fill();
+            ctx.strokeStyle = '#654321';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(-25, -95, 5, 40);
+            ctx.fillRect(20, -95, 5, 40);
+            
+            ctx.fillStyle = '#D2691E';
+            ctx.fillRect(-20, -85, 15, 25);
+            ctx.fillRect(5, -85, 15, 25);
+            
+            ctx.restore();
+        }
+        
+        function drawUI() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(0, 0, canvas.width, 70);
+            
+            ctx.fillStyle = '#FFD700';
+            ctx.font = 'bold 28px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`分数: ${score}`, 30, 45);
+            
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const timeText = `时间: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            ctx.fillStyle = timeLeft <= 10 ? '#FF4444' : '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.fillText(timeText, canvas.width / 2, 45);
+            
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#FFD700';
+            ctx.fillText('60秒限时挑战', canvas.width - 30, 45);
+        }
+        
+        function drawParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.3;
+                p.life -= 0.02;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+        
+        function drawScorePopups() {
+            for (let i = scorePopups.length - 1; i >= 0; i--) {
+                const popup = scorePopups[i];
+                popup.y -= 2;
+                popup.life -= 0.02;
+                
+                if (popup.life <= 0) {
+                    scorePopups.splice(i, 1);
+                    continue;
+                }
+                
+                ctx.globalAlpha = popup.life;
+                ctx.font = 'bold 32px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = popup.color;
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 3;
+                ctx.strokeText(popup.text, popup.x, popup.y);
+                ctx.fillText(popup.text, popup.x, popup.y);
+                ctx.globalAlpha = 1;
+            }
+        }
+        
+        function createParticles(x, y, color, count = 15) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10 - 5,
+                    size: Math.random() * 8 + 2,
+                    color: color,
+                    life: 1
+                });
+            }
+        }
+        
+        function createScorePopup(x, y, points) {
+            const text = points > 0 ? `+${points}` : `${points}`;
+            const color = points > 0 ? (points > 10 ? '#FFD700' : '#4CAF50') : '#FF4444';
+            
+            scorePopups.push({
+                x: x,
+                y: y,
+                text: text,
+                color: color,
+                life: 1
+            });
+        }
+        
+        function spawnMole() {
+            if (gameState !== 'playing') return;
+            
+            const availableHoles = holes.filter(h => 
+                !moles.some(m => m.holeIndex === h.index)
+            );
+            
+            if (availableHoles.length === 0) return;
+            
+            const hole = availableHoles[Math.floor(Math.random() * availableHoles.length)];
+            
+            let type = 'normal';
+            const rand = Math.random();
+            let cumulative = 0;
+            for (const [key, value] of Object.entries(moleTypes)) {
+                cumulative += value.probability;
+                if (rand <= cumulative) {
+                    type = key;
+                    break;
+                }
+            }
+            
+            const moleType = moleTypes[type];
+            const duration = moleType.duration + Math.random() * 500;
+            
+            moles.push({
+                x: hole.x,
+                y: hole.y,
+                holeIndex: hole.index,
+                type: type,
+                appearTime: Date.now(),
+                duration: duration,
+                appearProgress: 0,
+                state: 'appearing'
+            });
+        }
+        
+        function updateMoles() {
+            const now = Date.now();
+            
+            for (let i = moles.length - 1; i >= 0; i--) {
+                const mole = moles[i];
+                const elapsed = now - mole.appearTime;
+                const totalTime = mole.duration;
+                
+                if (elapsed < totalTime * 0.2) {
+                    mole.appearProgress = elapsed / (totalTime * 0.2);
+                    mole.state = 'appearing';
+                } else if (elapsed < totalTime * 0.8) {
+                    mole.appearProgress = 1;
+                    mole.state = 'visible';
+                } else if (elapsed < totalTime) {
+                    mole.appearProgress = 1 - (elapsed - totalTime * 0.8) / (totalTime * 0.2);
+                    mole.state = 'disappearing';
+                } else {
+                    if (mole.type !== 'rock') {
+                        score -= 5;
+                        if (score < 0) score = 0;
+                        createScorePopup(mole.x, mole.y - 30, -5);
+                    }
+                    moles.splice(i, 1);
+                }
+            }
+        }
+        
+        function handleClick(event) {
+            if (gameState !== 'playing') return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            
+            hammer.isHitting = true;
+            hammer.hitTime = Date.now();
+            hammer.angle = -Math.PI / 4;
+            hammer.scale = 1.2;
+            
+            let hit = false;
+            
+            for (let i = moles.length - 1; i >= 0; i--) {
+                const mole = moles[i];
+                const dist = Math.sqrt((x - mole.x) ** 2 + (y - mole.y) ** 2);
+                
+                if (dist < 50) {
+                    hit = true;
+                    const points = moleTypes[mole.type].points;
+                    score += points;
+                    if (score < 0) score = 0;
+                    
+                    createParticles(mole.x, mole.y, moleTypes[mole.type].color, 20);
+                    createScorePopup(mole.x, mole.y - 30, points);
+                    
+                    moles.splice(i, 1);
+                    break;
+                }
+            }
+            
+            setTimeout(() => {
+                hammer.angle = 0;
+                hammer.scale = 1;
+                hammer.isHitting = false;
+            }, 150);
+        }
+        
+        function handleMouseMove(event) {
+            const rect = canvas.getBoundingClientRect();
+            hammer.x = event.clientX - rect.left;
+            hammer.y = event.clientY - rect.top;
+        }
+        
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawBackground();
+            holes.forEach(drawHole);
+            
+            if (gameState === 'playing') {
+                updateMoles();
+            }
+            
+            moles.forEach(drawMole);
+            drawParticles();
+            drawScorePopups();
+            
+            if (gameState === 'playing') {
+                drawUI();
+            }
+            
+            drawHammer();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('leaderboardScreen').classList.add('hidden');
+            
+            gameState = 'playing';
+            score = 0;
+            timeLeft = 60;
+            moles.length = 0;
+            particles.length = 0;
+            scorePopups.length = 0;
+            
+            gameTimer = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+            
+            moleTimer = setInterval(() => {
+                const spawnCount = Math.random() < 0.3 ? 2 : 1;
+                for (let i = 0; i < spawnCount; i++) {
+                    setTimeout(() => spawnMole(), i * 200);
+                }
+            }, 800 + Math.random() * 400);
+        }
+        
+        function endGame() {
+            gameState = 'gameover';
+            clearInterval(gameTimer);
+            clearInterval(moleTimer);
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+        
+        function saveScore() {
+            const name = document.getElementById('playerName').value.trim() || '匿名玩家';
+            let leaderboard = JSON.parse(localStorage.getItem('whackAMoleLeaderboard') || '[]');
+            
+            leaderboard.push({
+                name: name,
+                score: score,
+                date: new Date().toLocaleDateString('zh-CN')
+            });
+            
+            leaderboard.sort((a, b) => b.score - a.score);
+            leaderboard = leaderboard.slice(0, 10);
+            
+            localStorage.setItem('whackAMoleLeaderboard', JSON.stringify(leaderboard));
+            
+            showLeaderboard();
+        }
+        
+        function showLeaderboard() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('leaderboardScreen').classList.remove('hidden');
+            
+            const leaderboard = JSON.parse(localStorage.getItem('whackAMoleLeaderboard') || '[]');
+            const listEl = document.getElementById('leaderboardList');
+            
+            if (leaderboard.length === 0) {
+                listEl.innerHTML = '<h2 style="color: white; font-size: 20px;">暂无记录，快去游戏吧！</h2>';
+            } else {
+                listEl.innerHTML = leaderboard.map((item, index) => `
+                    <div class="leaderboard-item rank-${index + 1}">
+                        <span class="rank">${index + 1}</span>
+                        <span>${item.name}</span>
+                        <span>${item.score}分</span>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        function restartGame() {
+            startGame();
+        }
+        
+        function backToStart() {
+            gameState = 'start';
+            clearInterval(gameTimer);
+            clearInterval(moleTimer);
+            moles.length = 0;
+            particles.length = 0;
+            scorePopups.length = 0;
+            
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('leaderboardScreen').classList.add('hidden');
+        }
+        
+        function init() {
+            initHoles();
+            
+            canvas.addEventListener('click', handleClick);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                handleClick({ clientX: touch.clientX, clientY: touch.clientY });
+            });
+            
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                handleMouseMove({ clientX: touch.clientX, clientY: touch.clientY });
+            });
+            
+            gameLoop();
+        }
+        
+        init();
+    </script>
+</body>
+</html>
